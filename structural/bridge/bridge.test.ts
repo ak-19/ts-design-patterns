@@ -2,48 +2,90 @@ import { AdvancedRemote, Remote } from "./abstraction.remote";
 import { TV } from "./implementor.tv";
 import { Radio } from "./implementor.radio";
 
-describe('Bridge Design Pattern tests', () => {
-    describe('When remote is used with TV', () => {
-        test('should be able to power on tv, volume up, get volume, channel change and power off ', () => {
-            const tv = new TV();
-            const remote = new Remote(tv);
-            remote.power();
-            expect(tv.isEnabled()).toBe(true);
-            remote.volumeUp();
-            expect(tv.getVolume()).toBe(10);
-            remote.volumeDown();
-            expect(tv.getVolume()).toBe(0);
-            remote.channelUp();
-            expect(tv.getChannel()).toBe(1);
-            remote.channelDown();
-            expect(tv.getChannel()).toBe(0);
-            remote.power();
-            expect(tv.isEnabled()).toBe(false);
-        });
-    });
+describe("Bridge Design Pattern", () => {
+    describe.each([
+        { deviceName: "TV", Device: TV },
+        { deviceName: "Radio", Device: Radio },
+    ])("$deviceName", ({ Device }) => {
 
-    describe('When advanced remote is used with radio', () => {
-        test('should be able to power on radio, volume up, get volume, channel change and power off ', () => {
-            const radio = new Radio();
-            const advancedRemote = new AdvancedRemote(radio);
-            advancedRemote.power();
-            expect(radio.isEnabled()).toBe(true);
-            advancedRemote.volumeUp();
-            expect(radio.getVolume()).toBe(10);
-            advancedRemote.volumeDown();
-            expect(radio.getVolume()).toBe(0);
-            advancedRemote.channelUp();
-            expect(radio.getChannel()).toBe(1);
-            advancedRemote.channelDown();
-            expect(radio.getChannel()).toBe(0);
-            advancedRemote.mute();
-            expect(radio.getVolume()).toBe(0);
-            advancedRemote.power();
-            expect(radio.isEnabled()).toBe(false);
+        describe.each([
+            { remoteName: "Remote", RemoteControl: Remote },
+            { remoteName: "AdvancedRemote", RemoteControl: AdvancedRemote },
+        ])("$remoteName", ({ RemoteControl }) => {
+            let device: TV | Radio;
+            let remote: Remote;
+
+            beforeEach(() => {
+                device = new Device();
+                remote = new RemoteControl(device);
+            });
+
+            it("should power on the device", () => {
+                remote.power();
+
+                expect(device.isEnabled()).toBe(true);
+            });
+
+            it("should power off an enabled device", () => {
+                remote.power();
+
+                remote.power();
+
+                expect(device.isEnabled()).toBe(false);
+            });
+
+            describe("when the device is powered on", () => {
+                beforeEach(() => {
+                    remote.power();
+                });
+
+                it("should increase volume by 10", () => {
+                    remote.volumeUp();
+
+                    expect(device.getVolume()).toBe(10);
+                });
+
+                it("should decrease volume by 10", () => {
+                    remote.volumeUp();
+                    remote.volumeUp();
+
+                    remote.volumeDown();
+
+                    expect(device.getVolume()).toBe(10);
+                });
+
+                it("should switch to the next channel", () => {
+                    remote.channelUp();
+
+                    expect(device.getChannel()).toBe(1);
+                });
+
+                it("should switch to the previous channel", () => {
+                    remote.channelUp();
+                    remote.channelUp();
+
+                    remote.channelDown();
+
+                    expect(device.getChannel()).toBe(1);
+                });
+            });
+        });
+
+        describe("AdvancedRemote specific functionality", () => {
+            it("should mute the device regardless of its current volume", () => {
+                const device = new Device();
+                const remote = new AdvancedRemote(device);
+
+                remote.power();
+                remote.volumeUp();
+                remote.volumeUp();
+
+                expect(device.getVolume()).toBe(20);
+
+                remote.mute();
+
+                expect(device.getVolume()).toBe(0);
+            });
         });
     });
 });
-
-
-
-
